@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consulta de Calificaciones</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #181c27;
+      --border: rgba(255,255,255,0.08);
+      --border-hover: rgba(255,255,255,0.18);
+      --text: #f0ede8;
+      --muted: #8a8fa8;
+      --accent: #c8a96e;
+      --accent-dim: rgba(200,169,110,0.12);
+      --green: #5ec98a;
+      --green-dim: rgba(94,201,138,0.12);
+      --red: #e26b6b;
+      --red-dim: rgba(226,107,107,0.12);
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      background-image:
+        radial-gradient(ellipse 60% 40% at 20% 20%, rgba(200,169,110,0.06) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 60% at 80% 80%, rgba(94,201,138,0.04) 0%, transparent 70%);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(200,169,110,0.3);
+      margin-bottom: 1.25rem;
+    }
+
+    .logo svg { width: 24px; height: 24px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      animation: fadeUp 0.6s ease 0.1s both;
+    }
+
+    .field-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .input-wrap {
+      position: relative;
+      margin-bottom: 1rem;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+      letter-spacing: 0.05em;
+    }
+
+    .input-wrap input::placeholder { color: var(--muted); letter-spacing: 0; }
+    .input-wrap input:focus { border-color: var(--border-hover); background: rgba(255,255,255,0.07); }
+
+    .btn {
+      width: 100%;
+      padding: 0.9rem;
+      background: var(--accent);
+      color: #1a1409;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover { opacity: 0.88; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(26,20,9,0.3);
+      border-top-color: #1a1409;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .result { margin-top: 1.5rem; display: none; }
+
+    .result-inner {
+      border-radius: 14px;
+      padding: 1.5rem;
+      text-align: center;
+      border: 1px solid;
+    }
+
+    .result-inner.aprobado { background: var(--green-dim); border-color: rgba(94,201,138,0.25); }
+    .result-inner.reprobado { background: var(--red-dim); border-color: rgba(226,107,107,0.25); }
+
+    .result-folio {
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .result-name {
+      font-size: 1rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    .grade-display {
+      font-family: 'DM Serif Display', serif;
+      font-size: 5rem;
+      line-height: 1;
+      margin-bottom: 0.25rem;
+    }
+
+    .aprobado .grade-display { color: var(--green); }
+    .reprobado .grade-display { color: var(--red); }
+
+    .grade-max { font-size: 0.8rem; color: var(--muted); margin-bottom: 1rem; }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .aprobado .status-badge { background: rgba(94,201,138,0.18); color: var(--green); }
+    .reprobado .status-badge { background: rgba(226,107,107,0.18); color: var(--red); }
+
+    .error-msg {
+      margin-top: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--red-dim);
+      border: 1px solid rgba(226,107,107,0.2);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: var(--red);
+      display: none;
+    }
+
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      animation: fadeUp 0.6s ease 0.2s both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result { animation: fadeUp 0.4s ease both; }
+
+    /* ── CONFIGURACIÓN ── Edita solo estas 2 líneas ── */
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    </div>
+    <h1>Mis Calificaciones</h1>
+    <p class="subtitle">Ingresa tu número de folio<br>para consultar tu resultado.</p>
+  </header>
+
+  <div class="card">
+    <label class="field-label" for="folio">Número de folio</label>
+    <div class="input-wrap">
+      <input type="text" id="folio" placeholder="Ej. 2024-001" maxlength="30"
+        autocomplete="off" autocorrect="off" spellcheck="false"
+        onkeydown="if(event.key==='Enter') consultar()" />
+    </div>
+    <button class="btn" id="btn" onclick="consultar()">
+      <div class="spinner" id="spinner"></div>
+      <span id="btn-text">Consultar calificación</span>
+    </button>
+    <div class="error-msg" id="error"></div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <footer>Datos actualizados en tiempo real desde Google Sheets</footer>
+</div>
+
+<script>
+  // ════════════════════════════════════════════════
+  //  ⚙️  CONFIGURACIÓN — edita solo esta línea:
+  // ════════════════════════════════════════════════
+  const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRt-bTnpGLCM_En2az5KIVrqsM9Wijz9N344QXh1zaJvA5qvMtCRFnkcjDve5OOUsZ5_MSdZQhr9hGD/pub?gid=0&single=true&output=csv";
+  //
+  // Formato esperado en Google Sheets:
+  //   Columna A → Folio     (ej. 2024-001)
+  //   Columna B → Nombre    (ej. Ana García)
+  //   Columna C → Calificación (ej. 8.5)
+  // La fila 1 puede ser encabezado (se ignora automáticamente).
+  // ════════════════════════════════════════════════
+
+  let datos = null; // cache
+
+  async function cargarDatos() {
+    if (datos) return datos;
+    // Convertir URL de Google Sheets a CSV exportable
+    let url = SHEET_URL.trim();
+    // Detectar si es URL normal de Sheets y convertir a export CSV
+    if (url.includes("docs.google.com/spreadsheets")) {
+      url = url
+        .replace(/\/edit.*$/, "")
+        .replace(/\/pub.*$/, "")
+        + "/export?format=csv&gid=0";
+    }
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error("No se pudo acceder a Google Sheets.");
+    const text = await resp.text();
+    // Parsear CSV simple
+    const lineas = text.trim().split("\n").map(l => l.split(",").map(c => c.replace(/^"|"$/g, "").trim()));
+    // Detectar si hay encabezado (primera celda no numérica)
+    const inicio = isNaN(lineas[0][2]) ? 1 : 0;
+    datos = {};
+    for (let i = inicio; i < lineas.length; i++) {
+      const [folio, nombre, cal] = lineas[i];
+      if (folio) datos[folio.toUpperCase()] = { nombre: nombre || "", cal: parseFloat(cal) };
+    }
+    return datos;
+  }
+
+  async function consultar() {
+    const folio = document.getElementById("folio").value.trim().toUpperCase();
+    const btn = document.getElementById("btn");
+    const spinner = document.getElementById("spinner");
+    const btnText = document.getElementById("btn-text");
+    const errorEl = document.getElementById("error");
+    const resultEl = document.getElementById("result");
+
+    // Limpiar estado anterior
+    errorEl.style.display = "none";
+    resultEl.style.display = "none";
+    resultEl.innerHTML = "";
+
+    if (!folio) {
+      errorEl.textContent = "Por favor escribe tu número de folio.";
+      errorEl.style.display = "block";
+      return;
+    }
+
+    // Mostrar cargando
+    btn.disabled = true;
+    spinner.style.display = "block";
+    btnText.textContent = "Consultando...";
+
+    try {
+      const db = await cargarDatos();
+      const reg = db[folio];
+
+      if (!reg) {
+        errorEl.textContent = "Folio no encontrado. Verifica que sea correcto.";
+        errorEl.style.display = "block";
+      } else {
+        const cal = reg.cal;
+        const aprobado = cal >= 6;
+        const clase = aprobado ? "aprobado" : "reprobado";
+        const icono = aprobado ? "✓" : "✗";
+        const estado = aprobado ? "Aprobado" : "No aprobado";
+        const calStr = Number.isInteger(cal) ? cal : cal.toFixed(1);
+
+        resultEl.innerHTML = `
+          <div class="result-inner ${clase}">
+            <p class="result-folio">Folio ${folio}</p>
+            ${reg.nombre ? `<p class="result-name">${reg.nombre}</p>` : ""}
+            <div class="grade-display">${calStr}</div>
+            <p class="grade-max">de 10 puntos</p>
+            <span class="status-badge">${icono} ${estado}</span>
+          </div>`;
+        resultEl.style.display = "block";
+      }
+    } catch (e) {
+      errorEl.textContent = "Error al conectar con Google Sheets. Verifica la URL en el código.";
+      errorEl.style.display = "block";
+      console.error(e);
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = "none";
+      btnText.textContent = "Consultar calificación";
+    }
+  }
+</script>
+</body>
+</html>
